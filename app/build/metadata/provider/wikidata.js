@@ -13,11 +13,11 @@ const USER_AGENT = 'MediaOCD/1.0 (https://github.com/javimentallab/mediaocd; the
 // Theatrical-work classes accepted as "Teatro" in MediaOCD.
 //   Q25379       — obra de teatro / play
 //   Q116476516   — obra dramática / dramatic work
-//   Q1786828     — drama (genre/work)
-//   Q860861      — pieza teatral / theatre play
-//   Q40831       — ópera / opera (sung dramatic work)
-//   Q1344        — ópera / opera (broader, kept for safety)
-const THEATER_CLASSES = ['wd:Q25379','wd:Q116476516','wd:Q1786828','wd:Q860861','wd:Q40831','wd:Q1344'].join(' ');
+//   Q40831       — comedia / comedy
+//   Q1344        — ópera / opera
+// (Q1786828 and Q860861 were here as "drama" and "theatre play", but they are "syntactic
+// constituent" and "sculpture": monuments to Lorca came out as plays.)
+const THEATER_CLASSES = ['wd:Q25379','wd:Q116476516','wd:Q40831','wd:Q1344'].join(' ');
 
 const SPARQL_SEARCH = (query, lang) => `
 PREFIX bd: <http://www.bigdata.com/rdf#>
@@ -50,12 +50,13 @@ LIMIT 50
 
 // The plays of an author, through the search of Wikidata (CirrusSearch) and not its SPARQL
 // service, which takes seconds and is often overloaded: the people (Q5) whose name is the
-// query, then the works whose author (P50) is one of them and whose class (P31), form (P7937)
-// or genre (P136) is a play, drama, tragedy, comedy or opera. A staging (theatrical
+// query, then the works whose author (P50) is one of them and whose class (P31) or form (P7937)
+// is a play, drama, tragedy, comedy or opera. A staging (theatrical
 // production, Q7777570) is not a play.
 const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
-const PLAY_CLASSES = ['Q25379', 'Q116476516', 'Q1786828', 'Q860861', 'Q40831', 'Q1344', 'Q80930'];
-const PLAY_STATEMENTS = PLAY_CLASSES.flatMap(q => ['P31=' + q, 'P7937=' + q, 'P136=' + q]).join('|');
+const PLAY_CLASSES = ['Q25379', 'Q116476516', 'Q25372', 'Q40831', 'Q1344', 'Q80930'];
+// By class (P31) or form of the work (P7937), not genre (P136): films have drama and comedy as genre.
+const PLAY_STATEMENTS = PLAY_CLASSES.flatMap(q => ['P31=' + q, 'P7937=' + q]).join('|');
 const IMAGE_FILE = /\.(jpe?g|png|gif|webp|svg)$/i;
 const SPARQL_WAIT = Number(process.env.WIKIDATA_SPARQL_WAIT_MS) || 2000;
 const LATE_SPARQL = new Map();

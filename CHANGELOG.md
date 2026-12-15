@@ -12,6 +12,9 @@ Notable changes to MediaOCD. The format follows [Keep a Changelog](https://keepa
 - The grid of covers fills the whole width at any zoom: as many columns as fit, stretched alike, and the last row starts on the left. Phones keep two columns.
 - A search of plays waits at most two seconds for the SPARQL service of Wikidata; when it is slower, the search of Wikidata answers, and what SPARQL finds later is kept for an hour for the same search. teatro.es is asked at the same time, not after.
 
+### Fixed
+- A search of plays could bring sculptures and monuments: two of the Wikidata classes taken as theatre were "sculpture" and "syntactic constituent", not "theatre play" and "drama".
+
 ### Security
 - cross-spawn 7.1.2, which fixes CVE-2026-137199 (critical), CVE-2026-137197 and CVE-2026-137198 (high): command and argument injection on Windows. MediaOCD runs on Linux and only `npm start` used it, through cross-env.
 - fast-xml-parser 5.12.1, which fixes CVE-2026-141469 (medium).
