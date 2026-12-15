@@ -13,6 +13,8 @@ before(async () => {
   app = await startApp();
   // eslint-disable-next-line global-require
   fuzzy = require('../build/search/fuzzy');
+  // The search by author asks TMDB for people too; here nobody has these names.
+  onRequest(/api\.themoviedb\.org\/3\/search\/person\?/, { results: [] });
 });
 after(async () => { await app.stop(); });
 

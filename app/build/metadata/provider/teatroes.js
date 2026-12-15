@@ -140,7 +140,7 @@ class TeatroEsTheater extends _metadataProvider.MetadataProvider {
       html = res.data || '';
     } catch (_) { return []; }
     const raw = _parseSearchResults(html);
-    const collapsed = _collapseByTitle(raw).slice(0, 20);
+    const collapsed = _collapseByTitle(raw).slice(0, 50);
     return collapsed.map(it => ({
       source: 'teatroes',
       mediaType: 'theater',

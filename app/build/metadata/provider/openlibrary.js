@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
 exports.OpenLibrary = void 0;
 var _axios = _interopRequireDefault(require("axios"));
 var _metadataProvider = require("../metadataProvider");
+var _byAuthor = require("../../search/byAuthor");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 class OpenLibrary extends _metadataProvider.MetadataProvider {
   name = 'openlibrary';
@@ -22,13 +23,23 @@ class OpenLibrary extends _metadataProvider.MetadataProvider {
     return ((res.data && res.data.entries) || []).map(e => e.title).filter(Boolean);
   }
   async search(query) {
+    return this.searchWorks({ q: query });
+  }
+  // Open Library knows who wrote each work: ask by author, the most edited first.
+  async searchByAuthor(query) {
+    if (!(0, _byAuthor.normalize)(query)) return [];
+    const works = await this.searchWorks({ author: query, sort: 'editions' });
+    const names = (works || []).flatMap(work => work.authors || []).filter(name => (0, _byAuthor.nameMatches)(name, query));
+    return (0, _byAuthor.authorResults)((works || []).filter(work => (work.authors || []).some(name => names.includes(name))), names, query);
+  }
+  async searchWorks(by) {
     var _result$docs;
     const res = await _axios.default.get('http://openlibrary.org/search.json', {
       params: {
-        q: query,
+        ...by,
         fields: ['key', 'type', 'title', 'first_publish_year', 'number_of_pages_median', 'lending_edition_s', 'edition_key', 'last_modified_i', 'first_sentence', 'language', 'edition_count', 'cover_i', 'author_name'].join(','),
         type: 'work',
-        limit: 20
+        limit: _byAuthor.SEARCH_LIMIT
       }
     });
     const result = res.data;

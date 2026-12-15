@@ -8,7 +8,11 @@ const assert = require('node:assert');
 const { onRequest, startApp } = require('./helpers/app');
 
 let app;
-before(async () => { app = await startApp(); });
+before(async () => {
+  app = await startApp();
+  // The search by author asks Wikidata for people too; here nobody has these names.
+  onRequest(/www\.wikidata\.org\/w\/api\.php\?.*list=search/, { query: { search: [] } });
+});
 after(async () => { await app.stop(); });
 
 const sparqlRow = (qid, label, extra = {}) => ({

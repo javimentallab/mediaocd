@@ -7,6 +7,7 @@ exports.Audible = void 0;
 var _axios = _interopRequireDefault(require("axios"));
 var _metadataProvider = require("../metadataProvider");
 var _globalSettings = require("../../repository/globalSettings");
+var _byAuthor = require("../../search/byAuthor");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 class Audible extends _metadataProvider.MetadataProvider {
   name = 'audible';
@@ -38,11 +39,21 @@ class Audible extends _metadataProvider.MetadataProvider {
     image_sizes: [500, 1000, 2400].join(',')
   };
   async search(query) {
+    return this.searchProducts({ title: query });
+  }
+  // Audible searches by author on its own; the translators it lists among the authors do not count.
+  async searchByAuthor(query) {
+    if (!(0, _byAuthor.normalize)(query)) return [];
+    const products = await this.searchProducts({ author: query });
+    const names = products.flatMap(product => product.authors || []).filter(name => !/ - /.test(name) && (0, _byAuthor.nameMatches)(name, query));
+    return (0, _byAuthor.authorResults)(products.filter(product => (product.authors || []).some(name => names.includes(name))), names, query);
+  }
+  async searchProducts(by) {
     const countryCode = this.countryCode();
     const res = await _axios.default.get(`https://api.audible.${this.domain(countryCode)}/1.0/catalog/products`, {
       params: {
-        title: query,
-        num_results: 50,
+        ...by,
+        num_results: _byAuthor.SEARCH_LIMIT,
         ...this.queryParams
       }
     });

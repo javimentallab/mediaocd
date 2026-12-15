@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.WikidataTheater = void 0;
 const _axios = (() => { try { return require('axios'); } catch(_) { return null; } })();
 const _metadataProvider = require("../metadataProvider");
+const _byAuthor = require("../../search/byAuthor");
 
 const SPARQL_ENDPOINT = 'https://query.wikidata.org/sparql';
 const ENTITY_DATA_URL = (qid) => 'https://www.wikidata.org/wiki/Special:EntityData/' + qid + '.json';
@@ -44,8 +45,21 @@ SELECT ?item ?itemLabel ?itemDescription
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang || 'es'},en" . }
 }
 GROUP BY ?item ?itemLabel ?itemDescription
-LIMIT 20
+LIMIT 50
 `;
+
+// The plays of an author, through the search of Wikidata (CirrusSearch) and not its SPARQL
+// service, which takes seconds and is often overloaded: the people (Q5) whose name is the
+// query, then the works whose author (P50) is one of them and whose class (P31), form (P7937)
+// or genre (P136) is a play, drama, tragedy, comedy or opera. A staging (theatrical
+// production, Q7777570) is not a play.
+const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
+const PLAY_CLASSES = ['Q25379', 'Q116476516', 'Q1786828', 'Q860861', 'Q40831', 'Q1344', 'Q80930'];
+const PLAY_STATEMENTS = PLAY_CLASSES.flatMap(q => ['P31=' + q, 'P7937=' + q, 'P136=' + q]).join('|');
+const IMAGE_FILE = /\.(jpe?g|png|gif|webp|svg)$/i;
+const SPARQL_WAIT = Number(process.env.WIKIDATA_SPARQL_WAIT_MS) || 2000;
+const LATE_SPARQL = new Map();
+const LATE_SPARQL_TTL = 60 * 60 * 1000;
 
 function _qidToNumber(qid) {
   const m = String(qid || '').match(/Q(\d+)/);
@@ -66,11 +80,112 @@ class WikidataTheater extends _metadataProvider.MetadataProvider {
     this.mediaType = 'theater';
   }
 
+  // The SPARQL service finds the most (also the Spanish stagings), but it can take seconds when
+  // Wikidata is busy. It is given SPARQL_WAIT; if it has not answered by then, the search of
+  // Wikidata answers instead, and what SPARQL finds later is kept for the same query.
   async search(query) {
+    const key = _byAuthor.normalize(query);
+    const late = LATE_SPARQL.get(key);
+    if (late && Date.now() - late.at < LATE_SPARQL_TTL) return late.items;
+    let answered = false;
+    const sparql = this._sparqlSearch(SPARQL_SEARCH(query, 'es'));
+    sparql.then(items => {
+      if (!answered) return;
+      LATE_SPARQL.set(key, { at: Date.now(), items });
+      while (LATE_SPARQL.size > 200) LATE_SPARQL.delete(LATE_SPARQL.keys().next().value);
+    }, () => {});
+    const fast = this.searchFast(query).catch(() => []);
+    let timer;
+    const inTime = await Promise.race([sparql.catch(() => null), new Promise(resolve => { timer = setTimeout(resolve, SPARQL_WAIT, null); })]);
+    clearTimeout(timer);
+    answered = true;
+    return inTime && inTime.length ? inTime : fast;
+  }
+
+  // Plays whose title has the query, through the search of Wikidata: fast, not as complete.
+  async searchFast(query) {
+    const text = String(query).replace(/[^\p{L}\p{N}' .-]+/gu, ' ').trim().slice(0, 100);
+    if (!text) return [];
+    const found = await this._api({ action: 'query', list: 'search', srsearch: text + ' haswbstatement:' + PLAY_STATEMENTS + ' -haswbstatement:P31=Q7777570', srlimit: _byAuthor.SEARCH_LIMIT, srnamespace: 0 });
+    return this._works(((found.query && found.query.search) || []).map(s => s.title));
+  }
+
+  async searchByAuthor(query) {
+    if (_byAuthor.normalize(query).replace(/ /g, '').length < 3) return [];
+    const text = String(query).replace(/[^\p{L}\p{N}' .-]+/gu, ' ').trim().slice(0, 100);
+    const people = await this._api({ action: 'query', list: 'search', srsearch: text + ' haswbstatement:P31=Q5', srlimit: 5, srnamespace: 0 });
+    const peopleIds = ((people.query && people.query.search) || []).map(s => s.title).filter(id => /^Q\d+$/.test(id));
+    if (!peopleIds.length) return _byAuthor.authorResults([], [], query);
+    // Only the people with a name, or another name of theirs, that is the query.
+    const known = await this._api({ action: 'wbgetentities', ids: peopleIds.join('|'), props: 'labels|aliases', languages: 'es|en' });
+    const names = [];
+    const authors = peopleIds.filter(id => {
+      const ent = (known.entities || {})[id] || {};
+      const all = [...Object.values(ent.labels || {}).map(l => l.value), ...Object.values(ent.aliases || {}).flat().map(a => a.value)];
+      const matching = all.filter(name => _byAuthor.nameMatches(name, query));
+      names.push(...matching);
+      return matching.length > 0;
+    });
+    if (!authors.length) return _byAuthor.authorResults([], names, query);
+    const works = await this._api({
+      action: 'query',
+      list: 'search',
+      srsearch: 'haswbstatement:' + authors.map(id => 'P50=' + id).join('|') + ' haswbstatement:' + PLAY_STATEMENTS + ' -haswbstatement:P31=Q7777570',
+      srlimit: _byAuthor.SEARCH_LIMIT,
+      srnamespace: 0,
+    });
+    const items = await this._works(((works.query && works.query.search) || []).map(s => s.title));
+    return _byAuthor.authorResults(items, names, query);
+  }
+
+  // Works by their Wikidata ids, in that order: title and description, and the picture
+  // Wikidata shows for them (P18), asked at once. A work without a title of its own is left out.
+  async _works(ids) {
+    const workIds = (ids || []).filter(id => /^Q\d+$/.test(id));
+    if (!workIds.length) return [];
+    const [terms, pictures] = await Promise.all([
+      this._api({ action: 'wbgetentities', ids: workIds.join('|'), props: 'labels|descriptions', languages: 'es|en' }),
+      this._api({ action: 'query', titles: workIds.join('|'), prop: 'pageimages', piprop: 'name', pilimit: workIds.length }).catch(() => ({})),
+    ]);
+    const images = {};
+    for (const page of Object.values((pictures.query && pictures.query.pages) || {})) {
+      if (page.pageimage && IMAGE_FILE.test(page.pageimage)) images[page.title] = page.pageimage;
+    }
+    return workIds.map(qid => {
+      const ent = (terms.entities || {})[qid] || {};
+      const label = ((ent.labels || {}).es || (ent.labels || {}).en || {}).value;
+      if (!label) return null;
+      const description = ((ent.descriptions || {}).es || (ent.descriptions || {}).en || {}).value;
+      return {
+        source: 'wikidata',
+        mediaType: 'theater',
+        title: label,
+        originalTitle: null,
+        overview: description || null,
+        externalPosterUrl: images[qid] ? COMMONS_FILE_URL(images[qid]) : null,
+        externalBackdropUrl: null,
+        releaseDate: null,
+        runtime: null,
+        tmdbId: _qidToNumber(qid),
+        needsDetails: true,
+      };
+    }).filter(Boolean);
+  }
+
+  async _api(params) {
     if (!_axios) throw new Error('axios not available');
-    const lang = 'es';
+    const res = await _axios.get(WIKIDATA_API, {
+      params: { format: 'json', ...params },
+      headers: { 'User-Agent': USER_AGENT, 'Accept': 'application/json' },
+      timeout: 8000,
+    });
+    return res.data || {};
+  }
+
+  async _sparqlSearch(sparql) {
+    if (!_axios) throw new Error('axios not available');
     const res = await _axios.get(SPARQL_ENDPOINT, {
-      params: { query: SPARQL_SEARCH(query, lang), format: 'json' },
+      params: { query: sparql, format: 'json' },
       headers: { 'User-Agent': USER_AGENT, 'Accept': 'application/sparql-results+json' },
       timeout: 15000,
     });
@@ -233,9 +348,12 @@ exports.WikidataTheater = WikidataTheater;
     const _origSearch = exports.WikidataTheater.prototype.search;
     if (!_origSearch || _origSearch.__mtForkMerged) return;
     const _merged = async function(query) {
-      const wikiResults = await _origSearch.call(this, query).catch(() => []);
+      // Both at once: teatro.es does not wait for Wikidata.
       const teProvider = new _teatroesMod.TeatroEsTheater();
-      const teResults = await teProvider.search(query).catch(() => []);
+      const [wikiResults, teResults] = await Promise.all([
+        _origSearch.call(this, query).catch(() => []),
+        teProvider.search(query).catch(() => []),
+      ]);
       const seen = new Set(wikiResults.map(r => String(r.title || "").toLowerCase().trim()));
       const extra = teResults.filter(r => {
         const k = String(r.title || "").toLowerCase().trim();

@@ -2,6 +2,20 @@
 
 Notable changes to MediaOCD. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- The search of every category also finds by author: the director or writer of a film, the creator or writer of a series, the studio that developed a game, the author of a book, an audiobook or a play. A whole name ("Christopher Nolan") brings that author's works first; part of a name ("nolan") brings them first too, unless far more titles have that word ("love").
+
+### Changed
+- Searches give up to 50 results, also from TMDB, Open Library and Wikidata, which gave 20.
+- The grid of covers fills the whole width at any zoom: as many columns as fit, stretched alike, and the last row starts on the left. Phones keep two columns.
+- A search of plays waits at most two seconds for the SPARQL service of Wikidata; when it is slower, the search of Wikidata answers, and what SPARQL finds later is kept for an hour for the same search. teatro.es is asked at the same time, not after.
+
+### Security
+- cross-spawn 7.1.2, which fixes CVE-2026-137199 (critical), CVE-2026-137197 and CVE-2026-137198 (high): command and argument injection on Windows. MediaOCD runs on Linux and only `npm start` used it, through cross-env.
+- fast-xml-parser 5.12.1, which fixes CVE-2026-141469 (medium).
+
 ## [1.1.1] - 2026-11-16
 
 ### Security

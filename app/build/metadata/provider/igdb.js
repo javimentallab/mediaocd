@@ -9,6 +9,7 @@ var _axios = _interopRequireDefault(require("axios"));
 var _requestQueue = require("../../requestQueue");
 var _metadataProvider = require("../metadataProvider");
 var _globalSettings = require("../../repository/globalSettings");
+var _byAuthor = require("../../search/byAuthor");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 const getPosterUrl = (path, size = 't_original') => {
   return (0, _urlJoin.default)('https://images.igdb.com/igdb/image/upload/', size, path + '.jpg');
@@ -26,6 +27,33 @@ class IGDB extends _metadataProvider.MetadataProvider {
   async search(query) {
     const result = await this.searchGames(query);
     return Promise.all(result.map(item => this.mapGame(item)));
+  }
+  // The author of a game is the studio that developed it: the games of the companies whose
+  // name is the query, the most rated first.
+  async searchByAuthor(query) {
+    const words = (0, _byAuthor.normalize)(query);
+    if (words.replace(/ /g, '').length < 3) return [];
+    const longest = words.split(' ').sort((a, b) => b.length - a.length)[0].replace(/"/g, '');
+    // Each company lists the games it developed (not those it only published or ported).
+    const companies = (await this.get('companies', `fields id,name,developed; where name ~ *"${longest}"*; limit 50;`)) || [];
+    const found = companies.filter(company => (0, _byAuthor.nameMatches)(company.name, query)).slice(0, 10);
+    if (!found.length) return (0, _byAuthor.authorResults)([], [], query);
+    const gameIds = [...new Set(found.flatMap(company => company.developed || []).map(Number).filter(Boolean))];
+    if (!gameIds.length) return (0, _byAuthor.authorResults)([], found.map(company => company.name), query);
+    const games = (await this.get('games', `fields 
+        name,
+        first_release_date,
+        summary,
+        cover.image_id, 
+        involved_companies.company.name, 
+        involved_companies.developer, 
+        platforms.name, 
+        genres.name, 
+        websites.url; 
+      where id = (${gameIds.join(',')}) & version_parent = null; 
+      sort total_rating_count desc; 
+      limit ${_byAuthor.SEARCH_LIMIT};`)) || [];
+    return (0, _byAuthor.authorResults)(games.map(game => this.mapGame(game)), found.map(company => company.name), query);
   }
   async details(mediaItem) {
     const result = await this.game(mediaItem.igdbId);

@@ -9,10 +9,47 @@ var _path = _interopRequireDefault(require("path"));
 var _axios = _interopRequireDefault(require("axios"));
 var _metadataProvider = require("../metadataProvider");
 var _globalSettings = require("../../repository/globalSettings");
+var _byAuthor = require("../../search/byAuthor");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 const TMDB_API_KEY = '779734046efc1e6127485c54d3b29627';
 const getPosterUrl = (p, size = 'original') => {
   return (0, _urlJoin.default)('https://image.tmdb.org/t/p/', size, _path.default.basename(p));
+};
+// TMDB answers 20 results a page: the first three pages give the 50 a search shows.
+const searchPages = async (kind, query) => {
+  const get = page => _axios.default.get(`https://api.themoviedb.org/3/search/${kind}`, {
+    params: {
+      api_key: TMDB_API_KEY,
+      query: query,
+      language: _globalSettings.GlobalConfiguration.configuration.tmdbLang,
+      ...(page > 1 ? { page } : {})
+    }
+  });
+  const first = await get(1);
+  const pages = Math.min(Number(first.data.total_pages) || 1, Math.ceil(_byAuthor.SEARCH_LIMIT / 20));
+  const more = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => get(i + 2).catch(() => null)));
+  return [first, ...more].filter(Boolean).flatMap(res => res.data.results || []).slice(0, _byAuthor.SEARCH_LIMIT);
+};
+// What the people whose name is the query made, as their credits say: for a film, those who
+// directed or wrote it; for a series, also those who created it. The best known first.
+const creditsOf = async (kind, query, departments) => {
+  const res = await _axios.default.get('https://api.themoviedb.org/3/search/person', {
+    params: {
+      api_key: TMDB_API_KEY,
+      query: query,
+      language: _globalSettings.GlobalConfiguration.configuration.tmdbLang
+    }
+  });
+  const people = (res.data.results || []).filter(person => (0, _byAuthor.nameMatches)(person.name, query)).slice(0, 3);
+  const credits = await Promise.all(people.map(person => _axios.default.get(`https://api.themoviedb.org/3/person/${Number(person.id)}/${kind}_credits`, {
+    params: {
+      api_key: TMDB_API_KEY,
+      language: _globalSettings.GlobalConfiguration.configuration.tmdbLang
+    }
+  }).then(r => r.data.crew || []).catch(() => [])));
+  const seen = new Set();
+  const works = credits.flat().filter(credit => departments.includes(credit.department)).sort((a, b) => (b.department === 'Creator') - (a.department === 'Creator') || (Number(b.popularity) || 0) - (Number(a.popularity) || 0)).filter(credit => !seen.has(credit.id) && seen.add(credit.id)).slice(0, _byAuthor.SEARCH_LIMIT);
+  return { works, names: people.map(person => person.name) };
 };
 class TMDb extends _metadataProvider.MetadataProvider {
   name = 'tmdb';
@@ -52,17 +89,18 @@ class TMDbMovie extends TMDb {
     ].filter(Boolean);
   }
   async search(query) {
-    const res = await _axios.default.get('https://api.themoviedb.org/3/search/movie', {
-      params: {
-        api_key: TMDB_API_KEY,
-        query: query,
-        language: _globalSettings.GlobalConfiguration.configuration.tmdbLang
-      }
-    });
-    return res.data.results.map(item => ({
+    const results = await searchPages('movie', query);
+    return results.map(item => ({
       ...this.mapMovie(item),
       needsDetails: true
     }));
+  }
+  async searchByAuthor(query) {
+    const { works, names } = await creditsOf('movie', query, ['Directing', 'Writing']);
+    return (0, _byAuthor.authorResults)(works.map(item => ({
+      ...this.mapMovie(item),
+      needsDetails: true
+    })), names, query);
   }
   async details(mediaItem) {
     const res = await _axios.default.get(`https://api.themoviedb.org/3/movie/${mediaItem.tmdbId}`, {
@@ -130,17 +168,18 @@ class TMDbTv extends TMDb {
     ].filter(Boolean);
   }
   async search(query) {
-    const res = await _axios.default.get('https://api.themoviedb.org/3/search/tv', {
-      params: {
-        api_key: TMDB_API_KEY,
-        query: query,
-        language: _globalSettings.GlobalConfiguration.configuration.tmdbLang
-      }
-    });
-    return res.data.results.map(item => ({
+    const results = await searchPages('tv', query);
+    return results.map(item => ({
       ...this.mapTvShow(item),
       needsDetails: true
     }));
+  }
+  async searchByAuthor(query) {
+    const { works, names } = await creditsOf('tv', query, ['Creator', 'Writing', 'Directing']);
+    return (0, _byAuthor.authorResults)(works.map(item => ({
+      ...this.mapTvShow(item),
+      needsDetails: true
+    })), names, query);
   }
   async details(mediaItem) {
     var _tvShow$seasons;
