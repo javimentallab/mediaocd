@@ -1609,3 +1609,11 @@ html:not(.dark) .hover\:text-red-700:hover{--tw-text-opacity:1!important;color:r
 .mt-when-custom input{flex:1 1 120px;min-width:0;padding:5px 8px;border:1px solid var(--mt-line-hi);border-radius:8px;background:transparent;color:inherit;font-size:.9rem}
 .dark .mt-when-custom input{color-scheme:dark}
 .mt-when-custom button{flex:1 1 100%;padding:7px 12px;border-radius:8px;cursor:pointer}
+
+/* mediaocd: the cover grid fills the whole width at any zoom. As many columns of at least
+   160px as fit, all stretched alike to take up the row, and the last row starts on the left. */
+body .items-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));column-gap:20px;width:100%!important;min-width:0!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+body .items-grid>*{min-width:0}
+body .items-grid>:not(.item){grid-column:1/-1}
+body .items-grid .item{width:auto!important;margin-left:0!important;margin-right:0!important}
+@media (max-width:640px){body .items-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));column-gap:12px}}
