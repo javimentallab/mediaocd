@@ -35,6 +35,7 @@ Un gestor pensado para **completistas**, con el castellano como primer idioma y 
 - **Teatro con metadatos serios**: SPARQL de Wikidata para las obras canónicas y scraping de teatro.es (CDT/INAEM, España) para los montajes contemporáneos. Una obra sin duración recibe una estimación a partir de su edición impresa en Open Library.
 - **Pendientes ordenados por fecha de alta**; las series terminadas salen solas.
 - **Un buscador que perdona**, por título o por autor: mayúsculas y minúsculas, acentos, erratas, palabras juntas y el título en cualquier idioma, con las traducciones de TMDB, IGDB y Open Library, que se piden poco a poco (`TITLES_WARM=0` lo desactiva). Si un catálogo no encuentra nada, vuelve a buscar con la palabra corregida, a partir de tu biblioteca o de lo que sugiere Wikipedia: solo entonces se envía a Wikipedia lo que has escrito (`SEARCH_SPELLCHECK=0` lo desactiva).
+- **Buscar en los catálogos por autor, en todas las categorías**: el director o el guionista de una película, el creador o el guionista de una serie, el estudio que desarrolló un juego y el autor de un libro, un audiolibro o una obra de teatro. Con el nombre completo («Christopher Nolan»), sus obras salen las primeras. Cada búsqueda da hasta 50 resultados.
 - **Notas externas en la ficha**: nota de FilmAffinity en películas y series y Metascore de Metacritic en juegos (la nota de usuarios si no hay Metascore), junto a los logos de IMDb/TMDB/IGDB y guardadas en caché en el servidor.
 - **Detección de duplicados** y herramientas de fusión que no pierden vistos, puntuaciones ni listas.
 - **Copia de seguridad y restauración completas**, con restauración automática si falta `data.db`, además de exportación a JSON y a CSV de Letterboxd.
@@ -75,7 +76,7 @@ Para ponerlo detrás de tu propio dominio, consulta [`SETUP_DOMAIN.md`](SETUP_DO
 
 ```sh
 git fetch --tags origin
-git checkout v1.0.0                 # la etiqueta de la versión nueva
+git checkout v1.2.0                 # la etiqueta de la versión nueva
 docker compose build mediaocd
 docker compose up -d mediaocd
 ```

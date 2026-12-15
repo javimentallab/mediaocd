@@ -141,7 +141,7 @@ iniconfig 2.3.1 - MIT
   Copyright (c) 2010 - 2023 Holger Krekel and others
   https://github.com/pytest-dev/iniconfig
 
-packaging 26.3 - Apache-2.0 OR BSD-2-Clause
+packaging 26.4 - Apache-2.0 OR BSD-2-Clause
   Copyright (c) Donald Stufft and individual contributors
   https://github.com/pypa/packaging
 

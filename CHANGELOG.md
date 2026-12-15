@@ -2,7 +2,7 @@
 
 Notable changes to MediaOCD. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-15
 
 ### Added
 - The search of every category also finds by author: the director or writer of a film, the creator or writer of a series, the studio that developed a game, the author of a book, an audiobook or a play. A whole name ("Christopher Nolan") brings that author's works first; part of a name ("nolan") brings them first too, unless far more titles have that word ("love").
@@ -19,6 +19,7 @@ Notable changes to MediaOCD. The format follows [Keep a Changelog](https://keepa
 ### Security
 - cross-spawn 7.1.2, which fixes CVE-2026-137199 (critical), CVE-2026-137197 and CVE-2026-137198 (high): command and argument injection on Windows. MediaOCD runs on Linux and only `npm start` used it, through cross-env.
 - fast-xml-parser 5.12.1, which fixes CVE-2026-141469 (medium).
+- The web client carries react-router 6.3.0, and upgrading it needs React 18, so it has the fix of CVE-2026-139998 (high) by hand, as it already had those of CVE-2025-68470 and CVE-2026-53669: the trailing slashes of a path are removed with a loop instead of a regular expression that took polynomial time on a long path of slashes.
 
 ## [1.1.1] - 2026-11-16
 

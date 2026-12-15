@@ -35,6 +35,7 @@ A media tracker built for **completionists**, Spanish-first and translated into 
 - **Theatre with serious metadata**: Wikidata SPARQL for canonical works + scraping of teatro.es (CDT/INAEM, Spain) for contemporary stagings. A play with no length gets an estimate from its printed edition on Open Library.
 - **Watchlist ordered by date added**; finished shows leave it automatically.
 - **A search that forgives**, by title or author: upper and lower case, accents, typos, words written together, and the title in any language, using the translations of TMDB, IGDB and Open Library, fetched little by little (`TITLES_WARM=0` turns that off). When a catalogue finds nothing it tries again with the spelling corrected, from your library or from what Wikipedia suggests: only then is what you typed sent to Wikipedia (`SEARCH_SPELLCHECK=0` turns that off).
+- **Search the catalogues by author, in every category**: the director or writer of a film, the creator or writer of a series, the studio that developed a game, and the author of a book, an audiobook or a play. A full name ("Christopher Nolan") brings that author's works first. Each search gives up to 50 results.
 - **External scores on the details page**: FilmAffinity rating for movies and TV shows, Metacritic Metascore for games (its user score when there is no Metascore), shown next to the IMDb/TMDB/IGDB logos and cached server-side.
 - **Duplicate detection** and merge tooling that doesn't lose seen / ratings / lists.
 - **Full backup / restore** including auto-restore on missing data.db, plus JSON and Letterboxd CSV exports.
@@ -75,7 +76,7 @@ To put it behind your own domain, see [`SETUP_DOMAIN.md`](SETUP_DOMAIN.md).
 
 ```sh
 git fetch --tags origin
-git checkout v1.1.1                 # the tag of the new release
+git checkout v1.2.0                 # the tag of the new release
 docker compose build mediaocd
 docker compose up -d mediaocd
 ```
