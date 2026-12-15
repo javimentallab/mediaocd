@@ -1617,3 +1617,7 @@ body .items-grid>*{min-width:0}
 body .items-grid>:not(.item){grid-column:1/-1}
 body .items-grid .item{width:auto!important;margin-left:0!important;margin-right:0!important}
 @media (max-width:640px){body .items-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));column-gap:12px}}
+/* Year and type of a card: never glued together; a type too long for a narrow card ends in "...". */
+body .items-grid .item .flex.justify-between{gap:.35em}
+body .items-grid .item .flex.justify-between>span:first-child{flex:none}
+body .items-grid .item .flex.justify-between>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
