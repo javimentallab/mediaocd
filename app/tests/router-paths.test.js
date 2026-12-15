@@ -69,3 +69,36 @@ test('normal paths stay as they were', () => {
     { pathname: '/movies', search: '?orderBy=title&url=https://x.example', hash: '#top' },
   );
 });
+
+// CVE-2026-139998: the trailing-slash regular expressions of matchPath took polynomial time on a
+// long path of slashes that does not end in one. The bundle has the loop of the upstream fix.
+function matchPath() {
+  const start = source.indexOf('function A(e,t){"string"==typeof e&&(e={path:e,caseSensitive:!1,end:!0});');
+  assert.ok(start >= 0, 'matchPath is in the bundle');
+  const end = source.indexOf('/*mediaocd:CVE-2025-68470,CVE-2026-53669*/', start);
+  const helper = source.indexOf('function _rmTrail(e,t){', end);
+  assert.ok(end > start && helper > end, 'the fix sits right after matchPath');
+  const helperEnd = source.indexOf('}', source.indexOf('return n===e.length?e:e.slice(0,n)', helper)) + 1;
+  const context = {};
+  vm.runInNewContext(`${source.slice(start, end)};${source.slice(helper, helperEnd)};this.A=A;`, context);
+  return context.A;
+}
+
+test('a long path of slashes does not hang the matching of routes', () => {
+  const match = matchPath();
+  const attack = `/x${'/'.repeat(100000)}a`;
+  const started = Date.now();
+  const result = match({ path: '/x/*', end: false }, attack);
+  const took = Date.now() - started;
+  assert.ok(result, 'it still matches');
+  assert.ok(took < 500, `${took} ms`);
+  assert.ok(!source.includes('.replace(/(.)\\/+$/') && !source.includes('.replace(/\\/+$/'), 'no trailing-slash regular expression left');
+});
+
+test('the trailing slashes go as before', () => {
+  const match = matchPath();
+  assert.strictEqual(match('/details/:id', '/details/3//').pathnameBase, '/details/3');
+  assert.strictEqual(match({ path: '/x/*', end: false }, '/x/a/b/').pathnameBase, '/x');
+  assert.strictEqual(match('/', '/').pathnameBase, '/');
+  assert.deepStrictEqual({ ...match('/details/:id', '/details/42').params }, { id: '42' });
+});

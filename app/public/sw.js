@@ -1,5 +1,5 @@
 // MediaOCD service worker — generated at build time
-const VERSION = "main_8e20e568_35946ab14c26.js-27fbfd044f53";
+const VERSION = "main_8e20e568_72f25aaae836.js-27fbfd044f53";
 const STATIC_CACHE = 'mt-static-' + VERSION;
 const RUNTIME_CACHE = 'mt-runtime-' + VERSION;
 const IMAGE_CACHE = 'mt-images-' + VERSION;
@@ -7,7 +7,7 @@ const API_CACHE = 'mt-api-' + VERSION;
 
 const PRECACHE = [
   '/',
-  '/' + "main_8e20e568_35946ab14c26.js",
+  '/' + "main_8e20e568_72f25aaae836.js",
   '/manifest.json',
   '/favicon.ico'
 ];
