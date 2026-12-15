@@ -48,6 +48,13 @@ function _installItemsCacheInvalidationHook() {
 // Normalise args so the controller (req.query → strings) and the prewarm
 // (native types) produce the same cache key. Sort keys, drop empty/null,
 // coerce 'true'/'false'/numeric strings to their primitive form.
+// Items on a page: what the web asks for (whole rows of covers on its screen), between 10 and
+// 200; 40 when it does not say.
+const itemsPerPageOf = args => {
+  const n = Math.floor(Number(args && args.perPage));
+  return Number.isFinite(n) && n > 0 ? Math.min(200, Math.max(10, n)) : 40;
+};
+exports.itemsPerPageOf = itemsPerPageOf;
 function _normalizeItemsArgs(args) {
   if (!args || typeof args !== 'object') return {};
   const out = {};
@@ -122,7 +129,7 @@ const _getItemsKnexUncached = async args => {
       const res = await sqlPaginationQuery.transacting(trx);
       return [resCount, res];
     });
-    const itemsPerPage = 40;
+    const itemsPerPage = itemsPerPageOf(args);
     const total = Number(resCount[0].count);
     const from = itemsPerPage * (page - 1);
     const to = Math.min(total, itemsPerPage * page);
@@ -515,7 +522,7 @@ const getItemsKnexSql = async args => {
   } // count-fast-path
   let sqlPaginationQuery;
   if (page) {
-    const itemsPerPage = 40;
+    const itemsPerPage = itemsPerPageOf(args);
     const skip = itemsPerPage * (page - 1);
     const take = itemsPerPage;
     sqlPaginationQuery = query.clone().limit(take).offset(skip);

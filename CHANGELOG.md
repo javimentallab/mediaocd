@@ -10,6 +10,7 @@ Notable changes to MediaOCD. The format follows [Keep a Changelog](https://keepa
 ### Changed
 - Searches give up to 50 results, also from TMDB, Open Library and Wikidata, which gave 20.
 - The grid of covers fills the whole width at any zoom: as many columns as fit, stretched alike, and the last row starts on the left. Phones keep two columns.
+- A page of a section holds whole rows of covers, at least 60, instead of 40 that left a row half empty: as many as fill the rows of the screen, again when the window or the zoom changes. `/api/items/paginated` takes `perPage` (10 to 200; 40 when it is not given).
 - A search of plays waits at most two seconds for the SPARQL service of Wikidata; when it is slower, the search of Wikidata answers, and what SPARQL finds later is kept for an hour for the same search. teatro.es is asked at the same time, not after.
 
 ### Fixed

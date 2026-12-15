@@ -355,6 +355,9 @@ router.get('/api/items/paginated', validatorHandler({
             },
             page: {
               type: ['number', 'null']
+            },
+            perPage: {
+              type: ['number', 'null']
             }
           }
         }, {
