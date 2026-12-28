@@ -76,7 +76,7 @@ Para ponerlo detrás de tu propio dominio, consulta [`SETUP_DOMAIN.md`](SETUP_DO
 
 ```sh
 git fetch --tags origin
-git checkout v1.2.0                 # la etiqueta de la versión nueva
+git checkout v1.2.1                 # la etiqueta de la versión nueva
 docker compose build mediaocd
 docker compose up -d mediaocd
 ```

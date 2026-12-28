@@ -2,6 +2,18 @@
 
 Notable changes to MediaOCD. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-28
+
+### Changed
+- The page of every item has the same "History" box, whatever it is: film, series, book, audiobook, play or game. It used to appear only when there was something in it, and with a different name for each kind.
+
+### Fixed
+- The history of a play showed its dates without a text, and the button that removes an entry was blank.
+
+### Security
+- axios 1.22.0, which fixes CVE-2026-139876 (high): a polluted prototype could stop the server through its fetch adapter, which MediaOCD does not use. It also fixes CVE-2026-144616 (medium).
+- semver 7.8.6, which fixes CVE-2026-137201 (medium).
+
 ## [1.2.0] - 2026-12-15
 
 ### Added
